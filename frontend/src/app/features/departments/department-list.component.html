@@ -1,0 +1,110 @@
+<app-page-header [title]="'departments.title' | transloco" [subtitle]="'departments.subtitle' | transloco">
+  @if (canManage()) {
+    <button type="button" class="btn btn-primary" (click)="openForm(null)">
+      <app-icon name="plus" />
+      <span>{{ 'departments.add' | transloco }}</span>
+    </button>
+  }
+</app-page-header>
+
+<div class="toolbar">
+  <app-search-box [placeholder]="'departments.search' | transloco" (searchChange)="list.setSearch($event)" />
+  <select class="input input-compact" (change)="onStatusChange($event)" [attr.aria-label]="'common.status' | transloco">
+    <option value="all">{{ 'common.allStatuses' | transloco }}</option>
+    <option value="true">{{ 'common.active' | transloco }}</option>
+    <option value="false">{{ 'common.inactive' | transloco }}</option>
+  </select>
+</div>
+
+<section class="card table-card">
+  @if (list.loading() && list.items().length === 0) {
+    <app-skeleton [lines]="6" />
+  } @else if (list.failed()) {
+    <div class="empty-state">
+      <p class="muted">{{ 'common.loadError' | transloco }}</p>
+      <button type="button" class="btn btn-secondary" (click)="list.load()">{{ 'common.retry' | transloco }}</button>
+    </div>
+  } @else if (list.items().length === 0) {
+    @if (list.isPristineEmpty()) {
+      <app-empty-state [title]="'departments.emptyTitle' | transloco" [message]="'departments.emptyText' | transloco">
+        @if (canManage()) {
+          <button type="button" class="btn btn-primary" (click)="openForm(null)">
+            <app-icon name="plus" />
+            <span>{{ 'departments.add' | transloco }}</span>
+          </button>
+        }
+      </app-empty-state>
+    } @else {
+      <app-empty-state [title]="'common.noResults' | transloco" [message]="'common.noResultsText' | transloco" />
+    }
+  } @else {
+    <div class="table-wrap" [class.is-loading]="list.loading()">
+      <table class="table">
+        <thead>
+          <tr>
+            <th [attr.aria-sort]="list.ariaSort('name')">
+              <app-sort-header column="name" [sortBy]="list.sortBy()" [descending]="list.sortDescending()" (sort)="list.toggleSort($event)">
+                {{ 'departments.name' | transloco }}
+              </app-sort-header>
+            </th>
+            <th [attr.aria-sort]="list.ariaSort('code')">
+              <app-sort-header column="code" [sortBy]="list.sortBy()" [descending]="list.sortDescending()" (sort)="list.toggleSort($event)">
+                {{ 'departments.code' | transloco }}
+              </app-sort-header>
+            </th>
+            <th [attr.aria-sort]="list.ariaSort('capacity')" class="num">
+              <app-sort-header column="capacity" [sortBy]="list.sortBy()" [descending]="list.sortDescending()" (sort)="list.toggleSort($event)">
+                {{ 'departments.capacity' | transloco }}
+              </app-sort-header>
+            </th>
+            <th class="num">{{ 'departments.doctors' | transloco }}</th>
+            <th>{{ 'common.status' | transloco }}</th>
+            @if (canManage()) {
+              <th class="actions-col"><span class="sr-only">{{ 'common.actions' | transloco }}</span></th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (department of list.items(); track department.id) {
+            <tr>
+              <td>
+                <div class="cell-title">{{ department.name }}</div>
+                @if (department.description) {
+                  <div class="cell-sub muted">{{ department.description }}</div>
+                }
+              </td>
+              <td><span class="code">{{ department.code }}</span></td>
+              <td class="num">{{ department.capacity }}</td>
+              <td class="num">{{ department.doctorCount }}</td>
+              <td>
+                <app-status-badge
+                  [label]="(department.isActive ? 'common.active' : 'common.inactive') | transloco"
+                  [tone]="department.isActive ? 'success' : 'neutral'" />
+              </td>
+              @if (canManage()) {
+                <td class="actions-col">
+                  <div class="row-actions">
+                    <button type="button" class="btn btn-ghost btn-icon btn-sm" (click)="openForm(department)"
+                            [attr.aria-label]="'common.edit' | transloco">
+                      <app-icon name="edit" />
+                    </button>
+                    <button type="button" class="btn btn-ghost btn-icon btn-sm danger-text" (click)="remove(department)"
+                            [attr.aria-label]="'common.delete' | transloco">
+                      <app-icon name="trash" />
+                    </button>
+                  </div>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination [page]="list.page()" [pageSize]="list.pageSize" [totalCount]="list.totalCount()"
+                    (pageChange)="list.setPage($event)" />
+  }
+</section>
+
+@if (formOpen()) {
+  <app-department-form [department]="editing()" (saved)="onSaved()" (closed)="formOpen.set(false)" />
+}

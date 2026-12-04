@@ -1,0 +1,96 @@
+# ==============================================
+# MediCore - .NET 10 + Angular
+# ==============================================
+
+# .NET build output
+[Bb]in/
+[Oo]bj/
+**/bin/**
+**/obj/**
+artifacts/
+publish/
+
+# Visual Studio / JetBrains
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.rsuser
+*.DotSettings.user
+
+# Test and coverage results
+[Tt]est[Rr]esult*/
+[Bb]uild[Ll]og.*
+*.coverage
+*.coveragexml
+coverage/
+coverage-*.json
+
+# NuGet packages and caches
+*.nupkg
+*.snupkg
+.nuget/packages/
+
+# Angular / Node.js
+node_modules/
+.angular/
+dist/
+out-tsc/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Generated frontend test artifacts
+cypress/videos/
+cypress/screenshots/
+playwright-report/
+test-results/
+
+# Local environment variables and secrets
+.env
+.env.*
+!.env.example
+!.env.template
+secrets.json
+secrets.*.json
+appsettings.*.local.json
+appsettings.*.secret.json
+
+# Certificates and private keys
+*.pfx
+*.p12
+*.key
+*.pem
+
+# Local databases, backups, and database logs
+*.mdf
+*.ldf
+*.ndf
+*.bak
+*.trn
+*.sqlite
+*.sqlite3
+*.db
+
+# Application logs and temporary files
+logs/
+*.log
+*.tmp
+*.temp
+*.bak~
+*.swp
+*.swo
+
+# OS-generated files
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+Desktop.ini
+
+# Local Docker data (keep Dockerfiles and compose files tracked)
+.docker-data/
+docker-data/

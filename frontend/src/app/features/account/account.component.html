@@ -1,0 +1,62 @@
+<header class="page-header">
+  <div>
+    <h1>{{ 'account.title' | transloco }}</h1>
+    <p class="muted">{{ 'account.subtitle' | transloco }}</p>
+  </div>
+</header>
+
+@if (auth.user(); as user) {
+  <section class="card account-card">
+    <div class="account-person">
+      <app-avatar [name]="user.fullName" />
+      <div>
+        <div class="cell-title">{{ user.fullName }}</div>
+        <div class="cell-sub muted">{{ user.email }}</div>
+        <div class="cell-sub muted">
+          @for (role of user.roles; track role; let last = $last) {
+            {{ 'roles.' + role | transloco }}{{ last ? '' : ', ' }}
+          }
+        </div>
+      </div>
+    </div>
+  </section>
+}
+
+<section class="card account-card">
+  <h2>{{ 'account.changePasswordTitle' | transloco }}</h2>
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="field">
+      <label class="label" for="currentPassword">{{ 'account.currentPassword' | transloco }}</label>
+      <input id="currentPassword" class="input" type="password" formControlName="currentPassword" autocomplete="current-password" />
+      @if (error('currentPassword'); as key) {
+        <p class="error-text" role="alert">{{ key | transloco }}</p>
+      }
+    </div>
+
+    <div class="field">
+      <label class="label" for="newPassword">{{ 'auth.newPassword' | transloco }}</label>
+      <input id="newPassword" class="input" type="password" formControlName="newPassword" autocomplete="new-password" />
+      <p class="muted hint">{{ 'auth.passwordHint' | transloco }}</p>
+      @if (error('newPassword'); as key) {
+        <p class="error-text" role="alert">{{ key | transloco }}</p>
+      }
+    </div>
+
+    <div class="field">
+      <label class="label" for="confirmPassword">{{ 'auth.confirmPassword' | transloco }}</label>
+      <input id="confirmPassword" class="input" type="password" formControlName="confirmPassword" autocomplete="new-password" />
+      @if (error('confirmPassword'); as key) {
+        <p class="error-text" role="alert">{{ key | transloco }}</p>
+      }
+    </div>
+
+    @if (errorText(); as text) {
+      <p class="form-error" role="alert">{{ text }}</p>
+    }
+
+    <button type="submit" class="btn btn-primary" [disabled]="saving()">
+      {{ (saving() ? 'common.saving' : 'account.submit') | transloco }}
+    </button>
+  </form>
+</section>

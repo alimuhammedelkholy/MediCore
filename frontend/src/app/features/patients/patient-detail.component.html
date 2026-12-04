@@ -1,0 +1,143 @@
+<a class="back-link" routerLink="/patients">
+  <app-icon name="chevronLeft" />
+  <span>{{ 'patients.backToList' | transloco }}</span>
+</a>
+
+@if (loading()) {
+  <section class="card"><app-skeleton [lines]="6" /></section>
+} @else if (notFound()) {
+  <section class="card empty-state">
+    <h2>{{ 'patients.notFoundTitle' | transloco }}</h2>
+    <p class="muted">{{ 'patients.notFoundText' | transloco }}</p>
+  </section>
+} @else if (failed()) {
+  <section class="card empty-state">
+    <p class="muted">{{ 'common.loadError' | transloco }}</p>
+    <button type="button" class="btn btn-secondary" (click)="load()">{{ 'common.retry' | transloco }}</button>
+  </section>
+} @else if (patient(); as p) {
+  <section class="card profile-card">
+    <div class="profile-head">
+      <app-avatar [name]="p.fullName" [large]="true" />
+      <div class="profile-title">
+        <h1 class="page-title">{{ p.fullName }}</h1>
+        <p class="muted">
+          <span class="code">{{ p.fileNumber }}</span>
+          · {{ 'patients.ageYears' | transloco: { count: p.age } }}
+          · {{ 'gender.' + p.gender | transloco }}
+        </p>
+      </div>
+      <app-status-badge [label]="(p.isActive ? 'common.active' : 'common.inactive') | transloco"
+                        [tone]="p.isActive ? 'success' : 'neutral'" />
+      <div class="page-actions">
+        @if (canBook()) {
+          <a class="btn btn-primary" routerLink="/appointments" [queryParams]="{ book: p.id }">
+            <app-icon name="calendar" />
+            <span>{{ 'patients.bookAppointment' | transloco }}</span>
+          </a>
+        }
+        @if (canManage()) {
+          <button type="button" class="btn btn-secondary" (click)="formOpen.set(true)">
+            <app-icon name="edit" />
+            <span>{{ 'common.edit' | transloco }}</span>
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (p.allergies) {
+      <p class="alert-note">
+        <app-icon name="alert" />
+        <span><strong>{{ 'patients.allergies' | transloco }}:</strong> {{ p.allergies }}</span>
+      </p>
+    }
+
+    <dl class="detail-grid">
+      <div>
+        <dt>{{ 'patients.dateOfBirth' | transloco }}</dt>
+        <dd>{{ p.dateOfBirth | localDate: 'date' }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'patients.bloodType' | transloco }}</dt>
+        <dd>{{ p.bloodType ?? '—' }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'common.phone' | transloco }}</dt>
+        <dd>{{ p.phone }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'common.email' | transloco }}</dt>
+        <dd>{{ p.email ?? '—' }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'patients.address' | transloco }}</dt>
+        <dd>{{ p.address ?? '—' }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'patients.nationalId' | transloco }}</dt>
+        <dd>{{ p.nationalId ?? '—' }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'patients.emergencyContact' | transloco }}</dt>
+        <dd>
+          @if (p.emergencyContactName || p.emergencyContactPhone) {
+            {{ p.emergencyContactName }} {{ p.emergencyContactPhone }}
+          } @else {
+            —
+          }
+        </dd>
+      </div>
+      <div>
+        <dt>{{ 'patients.registered' | transloco }}</dt>
+        <dd>{{ p.createdAt | localDate: 'date' }}</dd>
+      </div>
+    </dl>
+
+    @if (p.notes) {
+      <h2 class="card-title">{{ 'common.notes' | transloco }}</h2>
+      <p class="pre-wrap">{{ p.notes }}</p>
+    }
+  </section>
+
+  @if (canSeeAppointments()) {
+    <section class="card section-gap">
+      <h2 class="card-title">{{ 'patients.appointmentHistory' | transloco }}</h2>
+      @if (appointments().length === 0) {
+        <p class="muted">{{ 'patients.noAppointments' | transloco }}</p>
+      } @else {
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>{{ 'appointments.when' | transloco }}</th>
+                <th>{{ 'appointments.doctor' | transloco }}</th>
+                <th>{{ 'appointments.reason' | transloco }}</th>
+                <th>{{ 'common.status' | transloco }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (appointment of appointments(); track appointment.id) {
+                <tr>
+                  <td>{{ appointment.startsAt | localDate }}</td>
+                  <td>
+                    <div class="cell-title">{{ appointment.doctorName }}</div>
+                    <div class="cell-sub muted">{{ appointment.specialty }}</div>
+                  </td>
+                  <td>{{ appointment.reason }}</td>
+                  <td>
+                    <app-status-badge [label]="'appointmentStatus.' + appointment.status | transloco"
+                                      [tone]="tones[appointment.status]" />
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+
+  @if (formOpen()) {
+    <app-patient-form [patient]="p" (saved)="onSaved()" (closed)="formOpen.set(false)" />
+  }
+}

@@ -1,0 +1,110 @@
+@if (auth.user(); as user) {
+  <header class="welcome">
+    <h1 class="page-title">{{ greetingKey | transloco: { name: user.fullName } }}</h1>
+    <p class="muted">{{ 'dashboard.subtitle' | transloco }}</p>
+  </header>
+}
+
+@if (loading()) {
+  <div class="stat-grid">
+    @for (n of [1, 2, 3, 4, 5]; track n) {
+      <div class="card"><app-skeleton [lines]="2" /></div>
+    }
+  </div>
+} @else if (failed()) {
+  <section class="card empty-state">
+    <p class="muted">{{ 'common.loadError' | transloco }}</p>
+    <button type="button" class="btn btn-secondary" (click)="load()">{{ 'common.retry' | transloco }}</button>
+  </section>
+} @else if (data(); as d) {
+  <div class="stat-grid">
+    @for (card of cards(); track card.labelKey) {
+      <a class="card stat-card" [routerLink]="card.route">
+        <span class="stat-icon" [class]="'stat-icon tone-' + card.tone"><app-icon [name]="card.icon" /></span>
+        <span class="stat-value">{{ card.value }}</span>
+        <span class="stat-label muted">{{ card.labelKey | transloco }}</span>
+      </a>
+    }
+  </div>
+
+  <div class="dash-grid">
+    <section class="card dash-wide">
+      <h2 class="card-title">{{ 'dashboard.todaysSchedule' | transloco }}</h2>
+      @if (d.todaysSchedule.length === 0) {
+        <p class="muted">{{ 'dashboard.noScheduleToday' | transloco }}</p>
+      } @else {
+        <ul class="schedule">
+          @for (appointment of d.todaysSchedule; track appointment.id) {
+            <li class="schedule-item">
+              <span class="schedule-time">{{ appointment.startsAt | localDate: 'time' }}</span>
+              <div class="schedule-main">
+                <div class="cell-title">{{ appointment.patientName }}</div>
+                <div class="cell-sub muted">{{ appointment.doctorName }} · {{ appointment.reason }}</div>
+              </div>
+              <app-status-badge [label]="'appointmentStatus.' + appointment.status | transloco" [tone]="tones[appointment.status]" />
+            </li>
+          }
+        </ul>
+        <a class="link-more" routerLink="/appointments">{{ 'dashboard.viewAll' | transloco }}</a>
+      }
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">{{ 'dashboard.byStatus' | transloco }}</h2>
+      @if (statusBreakdown().total === 0) {
+        <p class="muted">{{ 'dashboard.noAppointments' | transloco }}</p>
+      } @else {
+        <div class="stack-bar" role="img" [attr.aria-label]="'dashboard.byStatus' | transloco">
+          @for (row of statusBreakdown().rows; track row.status) {
+            @if (row.count > 0) {
+              <span [class]="'stack-segment segment-' + row.status" [style.flex-grow]="row.count"></span>
+            }
+          }
+        </div>
+        <ul class="legend">
+          @for (row of statusBreakdown().rows; track row.status) {
+            <li>
+              <span [class]="'legend-dot segment-' + row.status" aria-hidden="true"></span>
+              <span>{{ 'appointmentStatus.' + row.status | transloco }}</span>
+              <strong>{{ row.count }}</strong>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">{{ 'dashboard.nextSevenDays' | transloco }}</h2>
+      <div class="bars" role="list">
+        @for (day of days(); track day.date.getTime()) {
+          <div class="bar-col" role="listitem">
+            <span class="bar-count">{{ day.count }}</span>
+            <span class="bar" [style.height.%]="day.height"></span>
+            <span class="bar-label muted">{{ day.date | localDate: 'weekday' }}</span>
+          </div>
+        }
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">{{ 'dashboard.recentPatients' | transloco }}</h2>
+      @if (d.recentPatients.length === 0) {
+        <p class="muted">{{ 'dashboard.noPatients' | transloco }}</p>
+      } @else {
+        <ul class="recent-list">
+          @for (patient of d.recentPatients; track patient.id) {
+            <li>
+              <a class="recent-item" [routerLink]="['/patients', patient.id]">
+                <app-avatar [name]="patient.fullName" />
+                <span class="schedule-main">
+                  <span class="cell-title">{{ patient.fullName }}</span>
+                  <span class="cell-sub muted">{{ patient.fileNumber }} · {{ patient.createdAt | localDate: 'date' }}</span>
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  </div>
+}

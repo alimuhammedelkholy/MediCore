@@ -1,0 +1,51 @@
+// Design tokens. Light is the default; [data-theme='dark'] overrides the same variables.
+:root {
+  --font-sans: 'Segoe UI', 'Noto Sans Arabic', Tahoma, system-ui, -apple-system, sans-serif;
+
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --surface-2: #eef2f6;
+  --border: #dde3ea;
+  --text: #1a2633;
+  --text-muted: #566678;
+
+  --primary: #0b66c3;
+  --primary-hover: #0a56a4;
+  --primary-contrast: #ffffff;
+  --accent: #0e8f8c;
+
+  --success: #17835a;
+  --warning: #a86a0b;
+  --danger: #c0303c;
+  --danger-hover: #a52833;
+
+  --focus-ring: 0 0 0 3px rgba(11, 102, 195, 0.35);
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --shadow-md: 0 8px 24px rgba(16, 24, 40, 0.12);
+  --radius: 8px;
+  --sidebar-width: 256px;
+  --topbar-height: 60px;
+}
+
+:root[data-theme='dark'] {
+  --bg: #0e151e;
+  --surface: #16202c;
+  --surface-2: #1d2a39;
+  --border: #2a3849;
+  --text: #e5ebf2;
+  --text-muted: #9fb0c2;
+
+  --primary: #4aa0ff;
+  --primary-hover: #6bb2ff;
+  --primary-contrast: #08121d;
+  --accent: #34c3bf;
+
+  --success: #3ccf91;
+  --warning: #e0a53d;
+  --danger: #ff6b76;
+  --danger-hover: #ff8790;
+
+  --focus-ring: 0 0 0 3px rgba(74, 160, 255, 0.45);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.5);
+}

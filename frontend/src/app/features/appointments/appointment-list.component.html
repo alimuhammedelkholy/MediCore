@@ -1,0 +1,165 @@
+<app-page-header [title]="'appointments.title' | transloco" [subtitle]="'appointments.subtitle' | transloco">
+  @if (canManage()) {
+    <button type="button" class="btn btn-primary" (click)="openForm(null)">
+      <app-icon name="plus" />
+      <span>{{ 'appointments.book' | transloco }}</span>
+    </button>
+  }
+</app-page-header>
+
+<div class="toolbar">
+  <app-search-box [placeholder]="'appointments.search' | transloco" (searchChange)="list.setSearch($event)" />
+  <select class="input input-compact" (change)="onStatusChange($event)" [attr.aria-label]="'common.status' | transloco">
+    <option value="all">{{ 'common.allStatuses' | transloco }}</option>
+    @for (status of statuses; track status) {
+      <option [value]="status">{{ 'appointmentStatus.' + status | transloco }}</option>
+    }
+  </select>
+  <select class="input input-compact" (change)="onDoctorChange($event)" [attr.aria-label]="'appointments.doctor' | transloco">
+    <option value="all">{{ 'appointments.allDoctors' | transloco }}</option>
+    @for (doctor of doctors(); track doctor.id) {
+      <option [value]="doctor.id">{{ doctor.name }}</option>
+    }
+  </select>
+  <label class="date-filter">
+    <span class="muted">{{ 'appointments.from' | transloco }}</span>
+    <input type="date" class="input input-compact" (change)="onFromChange($event)" />
+  </label>
+  <label class="date-filter">
+    <span class="muted">{{ 'appointments.to' | transloco }}</span>
+    <input type="date" class="input input-compact" (change)="onToChange($event)" />
+  </label>
+</div>
+
+<section class="card table-card">
+  @if (list.loading() && list.items().length === 0) {
+    <app-skeleton [lines]="6" />
+  } @else if (list.failed()) {
+    <div class="empty-state">
+      <p class="muted">{{ 'common.loadError' | transloco }}</p>
+      <button type="button" class="btn btn-secondary" (click)="list.load()">{{ 'common.retry' | transloco }}</button>
+    </div>
+  } @else if (list.items().length === 0) {
+    @if (list.isPristineEmpty()) {
+      <app-empty-state [title]="'appointments.emptyTitle' | transloco" [message]="'appointments.emptyText' | transloco">
+        @if (canManage()) {
+          <button type="button" class="btn btn-primary" (click)="openForm(null)">
+            <app-icon name="plus" />
+            <span>{{ 'appointments.book' | transloco }}</span>
+          </button>
+        }
+      </app-empty-state>
+    } @else {
+      <app-empty-state [title]="'common.noResults' | transloco" [message]="'common.noResultsText' | transloco" />
+    }
+  } @else {
+    <div class="table-wrap" [class.is-loading]="list.loading()">
+      <table class="table">
+        <thead>
+          <tr>
+            <th [attr.aria-sort]="list.ariaSort('startsAt')">
+              <app-sort-header column="startsAt" [sortBy]="list.sortBy()" [descending]="list.sortDescending()" (sort)="list.toggleSort($event)">
+                {{ 'appointments.when' | transloco }}
+              </app-sort-header>
+            </th>
+            <th [attr.aria-sort]="list.ariaSort('patient')">
+              <app-sort-header column="patient" [sortBy]="list.sortBy()" [descending]="list.sortDescending()" (sort)="list.toggleSort($event)">
+                {{ 'appointments.patient' | transloco }}
+              </app-sort-header>
+            </th>
+            <th [attr.aria-sort]="list.ariaSort('doctor')">
+              <app-sort-header column="doctor" [sortBy]="list.sortBy()" [descending]="list.sortDescending()" (sort)="list.toggleSort($event)">
+                {{ 'appointments.doctor' | transloco }}
+              </app-sort-header>
+            </th>
+            <th>{{ 'appointments.reason' | transloco }}</th>
+            <th [attr.aria-sort]="list.ariaSort('status')">
+              <app-sort-header column="status" [sortBy]="list.sortBy()" [descending]="list.sortDescending()" (sort)="list.toggleSort($event)">
+                {{ 'common.status' | transloco }}
+              </app-sort-header>
+            </th>
+            @if (canManage()) {
+              <th class="actions-col"><span class="sr-only">{{ 'common.actions' | transloco }}</span></th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (appointment of list.items(); track appointment.id) {
+            <tr>
+              <td>
+                <div class="cell-title">{{ appointment.startsAt | localDate: 'date' }}</div>
+                <div class="cell-sub muted">
+                  {{ appointment.startsAt | localDate: 'time' }} · {{ 'appointments.minutes' | transloco: { count: appointment.durationMinutes } }}
+                </div>
+              </td>
+              <td>
+                @if (canViewPatients()) {
+                  <a class="cell-title link" [routerLink]="['/patients', appointment.patientId]">{{ appointment.patientName }}</a>
+                } @else {
+                  <div class="cell-title">{{ appointment.patientName }}</div>
+                }
+                <div class="cell-sub muted">{{ appointment.patientFileNumber }}</div>
+              </td>
+              <td>
+                <div class="cell-title">{{ appointment.doctorName }}</div>
+                <div class="cell-sub muted">{{ appointment.specialty }}</div>
+              </td>
+              <td>
+                <div>{{ appointment.reason }}</div>
+                @if (appointment.cancellationReason) {
+                  <div class="cell-sub muted">{{ 'appointments.cancelledBecause' | transloco: { reason: appointment.cancellationReason } }}</div>
+                }
+              </td>
+              <td>
+                <app-status-badge [label]="'appointmentStatus.' + appointment.status | transloco" [tone]="tones[appointment.status]" />
+              </td>
+              @if (canManage()) {
+                <td class="actions-col">
+                  <div class="row-actions">
+                    @if (canConfirm(appointment.status)) {
+                      <button type="button" class="btn btn-ghost btn-icon btn-sm" (click)="run(appointment, 'confirm')"
+                              [attr.aria-label]="'appointments.confirm' | transloco" [title]="'appointments.confirm' | transloco">
+                        <app-icon name="check" />
+                      </button>
+                    }
+                    @if (canFinish(appointment.status)) {
+                      <button type="button" class="btn btn-ghost btn-icon btn-sm" (click)="run(appointment, 'complete')"
+                              [attr.aria-label]="'appointments.complete' | transloco" [title]="'appointments.complete' | transloco">
+                        <app-icon name="checkCircle" />
+                      </button>
+                      <button type="button" class="btn btn-ghost btn-icon btn-sm" (click)="markNoShow(appointment)"
+                              [attr.aria-label]="'appointments.noShow' | transloco" [title]="'appointments.noShow' | transloco">
+                        <app-icon name="xCircle" />
+                      </button>
+                    }
+                    @if (isOpen(appointment.status)) {
+                      <button type="button" class="btn btn-ghost btn-icon btn-sm" (click)="openForm(appointment)"
+                              [attr.aria-label]="'common.edit' | transloco" [title]="'common.edit' | transloco">
+                        <app-icon name="edit" />
+                      </button>
+                      <button type="button" class="btn btn-ghost btn-icon btn-sm danger-text" (click)="cancelTarget.set(appointment)"
+                              [attr.aria-label]="'appointments.cancel' | transloco" [title]="'appointments.cancel' | transloco">
+                        <app-icon name="close" />
+                      </button>
+                    }
+                  </div>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination [page]="list.page()" [pageSize]="list.pageSize" [totalCount]="list.totalCount()"
+                    (pageChange)="list.setPage($event)" />
+  }
+</section>
+
+@if (formOpen()) {
+  <app-appointment-form [appointment]="editing()" [presetPatientId]="presetPatientId()"
+                        (saved)="onSaved()" (closed)="formOpen.set(false)" />
+}
+
+@if (cancelTarget(); as target) {
+  <app-cancel-appointment-dialog [appointment]="target" (confirmed)="cancel(target, $event)" (closed)="cancelTarget.set(null)" />
+}

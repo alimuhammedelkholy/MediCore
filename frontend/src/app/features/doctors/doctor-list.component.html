@@ -1,0 +1,123 @@
+<app-page-header [title]="'doctors.title' | transloco" [subtitle]="'doctors.subtitle' | transloco">
+  @if (canManage()) {
+    <button type="button" class="btn btn-primary" (click)="openForm(null)">
+      <app-icon name="plus" />
+      <span>{{ 'doctors.add' | transloco }}</span>
+    </button>
+  }
+</app-page-header>
+
+<div class="toolbar">
+  <app-search-box [placeholder]="'doctors.search' | transloco" (searchChange)="list.setSearch($event)" />
+  <select class="input input-compact" (change)="onDepartmentChange($event)" [attr.aria-label]="'doctors.department' | transloco">
+    <option value="all">{{ 'doctors.allDepartments' | transloco }}</option>
+    @for (department of departments(); track department.id) {
+      <option [value]="department.id">{{ department.name }}</option>
+    }
+  </select>
+  <select class="input input-compact" (change)="onStatusChange($event)" [attr.aria-label]="'common.status' | transloco">
+    <option value="all">{{ 'common.allStatuses' | transloco }}</option>
+    <option value="true">{{ 'common.active' | transloco }}</option>
+    <option value="false">{{ 'common.inactive' | transloco }}</option>
+  </select>
+</div>
+
+<section class="card table-card">
+  @if (list.loading() && list.items().length === 0) {
+    <app-skeleton [lines]="6" />
+  } @else if (list.failed()) {
+    <div class="empty-state">
+      <p class="muted">{{ 'common.loadError' | transloco }}</p>
+      <button type="button" class="btn btn-secondary" (click)="list.load()">{{ 'common.retry' | transloco }}</button>
+    </div>
+  } @else if (list.items().length === 0) {
+    @if (list.isPristineEmpty()) {
+      <app-empty-state [title]="'doctors.emptyTitle' | transloco" [message]="'doctors.emptyText' | transloco">
+        @if (canManage()) {
+          <button type="button" class="btn btn-primary" (click)="openForm(null)">
+            <app-icon name="plus" />
+            <span>{{ 'doctors.add' | transloco }}</span>
+          </button>
+        }
+      </app-empty-state>
+    } @else {
+      <app-empty-state [title]="'common.noResults' | transloco" [message]="'common.noResultsText' | transloco" />
+    }
+  } @else {
+    <div class="table-wrap" [class.is-loading]="list.loading()">
+      <table class="table">
+        <thead>
+          <tr>
+            <th [attr.aria-sort]="list.ariaSort('name')">
+              <app-sort-header column="name" [sortBy]="list.sortBy()" [descending]="list.sortDescending()" (sort)="list.toggleSort($event)">
+                {{ 'doctors.doctor' | transloco }}
+              </app-sort-header>
+            </th>
+            <th [attr.aria-sort]="list.ariaSort('specialty')">
+              <app-sort-header column="specialty" [sortBy]="list.sortBy()" [descending]="list.sortDescending()" (sort)="list.toggleSort($event)">
+                {{ 'doctors.specialty' | transloco }}
+              </app-sort-header>
+            </th>
+            <th [attr.aria-sort]="list.ariaSort('department')">
+              <app-sort-header column="department" [sortBy]="list.sortBy()" [descending]="list.sortDescending()" (sort)="list.toggleSort($event)">
+                {{ 'doctors.department' | transloco }}
+              </app-sort-header>
+            </th>
+            <th [attr.aria-sort]="list.ariaSort('fee')" class="num">
+              <app-sort-header column="fee" [sortBy]="list.sortBy()" [descending]="list.sortDescending()" (sort)="list.toggleSort($event)">
+                {{ 'doctors.fee' | transloco }}
+              </app-sort-header>
+            </th>
+            <th>{{ 'common.status' | transloco }}</th>
+            @if (canManage()) {
+              <th class="actions-col"><span class="sr-only">{{ 'common.actions' | transloco }}</span></th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (doctor of list.items(); track doctor.id) {
+            <tr>
+              <td>
+                <div class="person-cell">
+                  <app-avatar [name]="doctor.fullName" />
+                  <div>
+                    <div class="cell-title">{{ doctor.fullName }}</div>
+                    <div class="cell-sub muted">{{ doctor.email }}</div>
+                  </div>
+                </div>
+              </td>
+              <td>{{ doctor.specialty }}</td>
+              <td>{{ doctor.departmentName }}</td>
+              <td class="num">{{ doctor.consultationFee | money }}</td>
+              <td>
+                <app-status-badge
+                  [label]="(doctor.isActive ? 'common.active' : 'common.inactive') | transloco"
+                  [tone]="doctor.isActive ? 'success' : 'neutral'" />
+              </td>
+              @if (canManage()) {
+                <td class="actions-col">
+                  <div class="row-actions">
+                    <button type="button" class="btn btn-ghost btn-icon btn-sm" (click)="openForm(doctor)"
+                            [attr.aria-label]="'common.edit' | transloco">
+                      <app-icon name="edit" />
+                    </button>
+                    <button type="button" class="btn btn-ghost btn-icon btn-sm danger-text" (click)="remove(doctor)"
+                            [attr.aria-label]="'common.delete' | transloco">
+                      <app-icon name="trash" />
+                    </button>
+                  </div>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination [page]="list.page()" [pageSize]="list.pageSize" [totalCount]="list.totalCount()"
+                    (pageChange)="list.setPage($event)" />
+  }
+</section>
+
+@if (formOpen()) {
+  <app-doctor-form [doctor]="editing()" (saved)="onSaved()" (closed)="formOpen.set(false)" />
+}

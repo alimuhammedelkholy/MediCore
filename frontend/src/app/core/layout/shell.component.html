@@ -1,0 +1,68 @@
+<a class="skip-link" href="#content">{{ 'common.skipToContent' | transloco }}</a>
+
+<div class="shell" [class.sidebar-open]="sidebarOpen()">
+  <aside class="sidebar" [attr.aria-label]="'nav.main' | transloco">
+    <div class="brand">
+      <span class="brand-mark"><app-icon name="plus" /></span>
+      <span class="brand-name">{{ 'app.name' | transloco }}</span>
+    </div>
+    <nav class="nav">
+      @for (group of navGroups(); track group.labelKey) {
+        <p class="nav-section">{{ group.labelKey | transloco }}</p>
+        @for (item of group.items; track item.route) {
+          <a class="nav-link" [routerLink]="item.route" routerLinkActive="active" (click)="closeSidebar()">
+            <app-icon [name]="item.icon" />
+            <span>{{ item.labelKey | transloco }}</span>
+          </a>
+        }
+      }
+    </nav>
+
+    @if (auth.user(); as user) {
+      <a class="sidebar-user" routerLink="/account" routerLinkActive="active" (click)="closeSidebar()"
+         [attr.aria-label]="'account.title' | transloco">
+        <app-avatar [name]="user.fullName" />
+        <div class="sidebar-user-text">
+          <div class="cell-title">{{ user.fullName }}</div>
+          <div class="cell-sub muted">
+            @for (role of user.roles; track role; let last = $last) {
+              {{ 'roles.' + role | transloco }}{{ last ? '' : ', ' }}
+            }
+          </div>
+        </div>
+      </a>
+    }
+  </aside>
+
+  @if (sidebarOpen()) {
+    <div class="scrim" (click)="closeSidebar()" aria-hidden="true"></div>
+  }
+
+  <div class="main">
+    <header class="topbar">
+      <button type="button" class="btn btn-icon menu-button" (click)="toggleSidebar()"
+              [attr.aria-label]="'common.openMenu' | transloco" [attr.aria-expanded]="sidebarOpen()">
+        <app-icon name="menu" />
+      </button>
+
+      <div class="spacer"></div>
+
+      <button type="button" class="btn btn-ghost" (click)="language.toggle()" [attr.aria-label]="'common.language' | transloco">
+        <app-icon name="globe" />
+        <span>{{ language.otherOption().label }}</span>
+      </button>
+      <button type="button" class="btn btn-icon" (click)="theme.toggle()" [attr.aria-label]="'common.toggleTheme' | transloco">
+        <app-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" />
+      </button>
+
+      <button type="button" class="btn btn-ghost" (click)="logout()">
+        <app-icon name="logout" />
+        <span class="hide-mobile">{{ 'common.logout' | transloco }}</span>
+      </button>
+    </header>
+
+    <main id="content" class="content" tabindex="-1">
+      <router-outlet />
+    </main>
+  </div>
+</div>

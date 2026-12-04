@@ -1,0 +1,123 @@
+<app-page-header [title]="'patients.title' | transloco" [subtitle]="'patients.subtitle' | transloco">
+  @if (canManage()) {
+    <button type="button" class="btn btn-primary" (click)="openForm(null)">
+      <app-icon name="plus" />
+      <span>{{ 'patients.add' | transloco }}</span>
+    </button>
+  }
+</app-page-header>
+
+<div class="toolbar">
+  <app-search-box [placeholder]="'patients.search' | transloco" (searchChange)="list.setSearch($event)" />
+  <select class="input input-compact" (change)="onGenderChange($event)" [attr.aria-label]="'patients.gender' | transloco">
+    <option value="all">{{ 'patients.allGenders' | transloco }}</option>
+    @for (gender of genders; track gender) {
+      <option [value]="gender">{{ 'gender.' + gender | transloco }}</option>
+    }
+  </select>
+  <select class="input input-compact" (change)="onStatusChange($event)" [attr.aria-label]="'common.status' | transloco">
+    <option value="all">{{ 'common.allStatuses' | transloco }}</option>
+    <option value="true">{{ 'common.active' | transloco }}</option>
+    <option value="false">{{ 'common.inactive' | transloco }}</option>
+  </select>
+</div>
+
+<section class="card table-card">
+  @if (list.loading() && list.items().length === 0) {
+    <app-skeleton [lines]="6" />
+  } @else if (list.failed()) {
+    <div class="empty-state">
+      <p class="muted">{{ 'common.loadError' | transloco }}</p>
+      <button type="button" class="btn btn-secondary" (click)="list.load()">{{ 'common.retry' | transloco }}</button>
+    </div>
+  } @else if (list.items().length === 0) {
+    @if (list.isPristineEmpty()) {
+      <app-empty-state [title]="'patients.emptyTitle' | transloco" [message]="'patients.emptyText' | transloco">
+        @if (canManage()) {
+          <button type="button" class="btn btn-primary" (click)="openForm(null)">
+            <app-icon name="plus" />
+            <span>{{ 'patients.add' | transloco }}</span>
+          </button>
+        }
+      </app-empty-state>
+    } @else {
+      <app-empty-state [title]="'common.noResults' | transloco" [message]="'common.noResultsText' | transloco" />
+    }
+  } @else {
+    <div class="table-wrap" [class.is-loading]="list.loading()">
+      <table class="table">
+        <thead>
+          <tr>
+            <th [attr.aria-sort]="list.ariaSort('name')">
+              <app-sort-header column="name" [sortBy]="list.sortBy()" [descending]="list.sortDescending()" (sort)="list.toggleSort($event)">
+                {{ 'patients.patient' | transloco }}
+              </app-sort-header>
+            </th>
+            <th [attr.aria-sort]="list.ariaSort('fileNumber')">
+              <app-sort-header column="fileNumber" [sortBy]="list.sortBy()" [descending]="list.sortDescending()" (sort)="list.toggleSort($event)">
+                {{ 'patients.fileNumber' | transloco }}
+              </app-sort-header>
+            </th>
+            <th [attr.aria-sort]="list.ariaSort('age')">
+              <app-sort-header column="age" [sortBy]="list.sortBy()" [descending]="list.sortDescending()" (sort)="list.toggleSort($event)">
+                {{ 'patients.age' | transloco }}
+              </app-sort-header>
+            </th>
+            <th>{{ 'common.phone' | transloco }}</th>
+            <th>{{ 'patients.bloodType' | transloco }}</th>
+            <th>{{ 'common.status' | transloco }}</th>
+            <th class="actions-col"><span class="sr-only">{{ 'common.actions' | transloco }}</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (patient of list.items(); track patient.id) {
+            <tr>
+              <td>
+                <div class="person-cell">
+                  <app-avatar [name]="patient.fullName" />
+                  <div>
+                    <a class="cell-title link" [routerLink]="['/patients', patient.id]">{{ patient.fullName }}</a>
+                    <div class="cell-sub muted">{{ 'gender.' + patient.gender | transloco }}</div>
+                  </div>
+                </div>
+              </td>
+              <td><span class="code">{{ patient.fileNumber }}</span></td>
+              <td>{{ 'patients.ageYears' | transloco: { count: patient.age } }}</td>
+              <td>{{ patient.phone }}</td>
+              <td>{{ patient.bloodType ?? '—' }}</td>
+              <td>
+                <app-status-badge
+                  [label]="(patient.isActive ? 'common.active' : 'common.inactive') | transloco"
+                  [tone]="patient.isActive ? 'success' : 'neutral'" />
+              </td>
+              <td class="actions-col">
+                <div class="row-actions">
+                  <a class="btn btn-ghost btn-icon btn-sm" [routerLink]="['/patients', patient.id]"
+                     [attr.aria-label]="'common.view' | transloco">
+                    <app-icon name="clipboard" />
+                  </a>
+                  @if (canManage()) {
+                    <button type="button" class="btn btn-ghost btn-icon btn-sm" (click)="openForm(patient)"
+                            [attr.aria-label]="'common.edit' | transloco">
+                      <app-icon name="edit" />
+                    </button>
+                    <button type="button" class="btn btn-ghost btn-icon btn-sm danger-text" (click)="remove(patient)"
+                            [attr.aria-label]="'common.delete' | transloco">
+                      <app-icon name="trash" />
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination [page]="list.page()" [pageSize]="list.pageSize" [totalCount]="list.totalCount()"
+                    (pageChange)="list.setPage($event)" />
+  }
+</section>
+
+@if (formOpen()) {
+  <app-patient-form [patient]="editing()" (saved)="onSaved()" (closed)="formOpen.set(false)" />
+}
